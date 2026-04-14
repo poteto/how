@@ -2,6 +2,14 @@
 
 A Cursor plugin that adds the `/how` skill: ask how a subsystem, feature, or flow works, and the agent produces a clear architectural explanation at the level of a senior engineer onboarding onto a new area.
 
+## Install
+
+You can add this skill to multiple coding agents using the following command:
+
+```sh
+npx skills add poteto/how
+```
+
 ## What it does
 
 Two modes, picked automatically from your question:
