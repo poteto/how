@@ -1,6 +1,6 @@
 ---
 name: how
-description: Explain how something works in this codebase by exploring code and producing a clear architectural explanation. Optionally critique the architecture for issues.
+description: Explain how code works, critique architecture, or audit a codebase for evidence-backed implementation issues. Use when asked to understand, review, analyze, or audit code.
 ---
 
 # How
@@ -17,10 +17,13 @@ This skill works with Cursor and VS Code / GitHub Copilot.
 - Do not require model-specific names or Cursor-only subagent APIs. Use the strongest read-only model or subagent the host makes available.
 - If the host cannot spawn subagents, complete the work directly in the same session. A sequential pass is acceptable.
 
-Two modes:
+Three modes:
 
 1. **Explain** (default) — explore the codebase and produce a clear explanation
-2. **Critique** — explain first, then spawn multiple models to independently identify architectural issues
+2. **Critique** — explain first, then identify architectural problems and trade-offs
+3. **Audit** — inspect code for actionable, evidence-backed implementation findings
+
+Choose **Critique** for design and architecture questions. Choose **Audit** for code-level correctness, reliability, maintainability, or defensive security reviews. If a request explicitly asks for both, do both and keep the findings distinct.
 
 ## Explain Mode
 
@@ -55,7 +58,7 @@ The right decomposition depends on the question — use your judgment. For narro
 When subagents are available, launch the explorers concurrently and give each one read-only access. Otherwise, inspect the relevant angles sequentially using the host's search and file-reading tools.
 
 Each explorer gets the same base prompt from `references/explorer-prompt.md`, plus a specific exploration angle telling it which slice to focus on. Each explorer should:
-- Start broad: Glob for relevant directories, Grep for key types/interfaces/class names
+- Start broad by searching relevant directories, files, and symbols
 - Follow the thread: once you find an entry point, trace the call chain — callers, callees, data flow, type definitions
 - Read the actual code, don't guess from file names
 - Stop when you can describe the full path from input to output (or from trigger to effect) without hand-waving any step
@@ -69,7 +72,7 @@ Then proceed to Step 3.
 
 When subagents are available, spawn a single read-only subagent that explores and explains in one pass. Otherwise, explore and write the explanation directly.
 
-This agent does its own exploration (Glob, Grep, Read) and writes the explanation directly. Read `references/explainer-prompt.md` for the communication style and output format — the agent follows the same structure, it just doesn't have explorer findings as input.
+This agent does its own exploration and writes the explanation directly. Read `references/explainer-prompt.md` for the communication style and output format — the agent follows the same structure, it just doesn't have explorer findings as input.
 
 Proceed to Step 4.
 
@@ -99,7 +102,7 @@ The explanation should follow this structure, but adapt it to what makes sense f
 
 ## Critique Mode
 
-Triggered when the user asks for architectural issues, problems, or improvements — not just understanding.
+Triggered when the user asks to evaluate architecture or design trade-offs. Use Audit Mode for code-level issue reviews.
 
 ### Step 1 — Explain First
 
@@ -125,3 +128,29 @@ Categorize findings:
 - **Dismissed** — Wrong, missing context, or style preference
 
 Present the explanation first (from Step 1), then the critique verdict below it. The explanation should stand on its own — someone who just wants to understand the system shouldn't have to wade through critique.
+
+## Audit Mode
+
+Use this mode when asked to audit, review, or analyze code for implementation issues. Unlike Critique Mode, Audit focuses on concrete behavior and evidence in the code, not architectural trade-offs alone. Do not make changes.
+
+### Step 1 — Set Scope
+
+Identify whether the request targets specific files, a subsystem, or the whole repository. If the scope is broad, map the repository first and state the areas inspected and any limits. Prioritize application code, entry points, trust boundaries, data handling, error paths, and relevant tests or configuration.
+
+### Step 2 — Inspect and Trace
+
+Read the relevant implementations rather than inferring behavior from names or comments. Trace important inputs through the code, including validation, authorization, state changes, external calls, error handling, and outputs. Use the checklist in `references/audit-rubric.md`.
+
+For a complex audit, decompose the repository into distinct components and use 2–4 read-only explorers when available. Give each a specific scope and the audit prompt in `references/audit-prompt.md`. For a small audit or a host without subagents, inspect the code directly.
+
+### Step 3 — Verify Findings
+
+For every candidate finding, confirm the relevant code path and look for guards, tests, or callers that may change the conclusion. Report only actionable issues with concrete evidence. Distinguish confirmed behavior from uncertainty, and do not present stylistic preferences or hypothetical risks as defects.
+
+Run only existing checks that are clearly relevant and non-destructive. Do not install dependencies, deploy, mutate data, or run intrusive security tests. Do not provide exploit instructions, weaponized payloads, or procedures for attacking a live target; describe security impact defensively and recommend mitigation.
+
+### Step 4 — Report
+
+Use `references/audit-prompt.md` as the output guide. Order findings by severity, include exact file and symbol references, explain practical impact, and give a specific remediation direction. State the audit scope, checks run, and important limitations. If no actionable findings are supported by evidence, say so.
+
+Do not silently edit or fix issues during an audit. Offer remediation separately or wait for the user to request changes.
