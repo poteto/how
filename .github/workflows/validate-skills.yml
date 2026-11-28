@@ -1,0 +1,20 @@
+name: Validate How skill
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate skill copies
+        run: python scripts/validate_skills.py
+      - name: Run skill validation tests
+        run: python scripts/test_validate_skills.py
+      - name: Run install and sync tests
+        run: python scripts/test_install_skill.py

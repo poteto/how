@@ -1,6 +1,11 @@
 ---
 name: how
-description: Explain how code works, critique architecture, or audit a codebase for evidence-backed implementation issues. Use when asked to understand, review, analyze, or audit code.
+description: Explain, critique, and audit codebases.
+license: MIT
+compatibility: Requires workspace file and symbol-reading tools.
+metadata:
+  author: Lauren Tan
+  version: "0.1.0"
 ---
 
 # How
@@ -9,11 +14,13 @@ Explore the codebase to answer "how does X work?" questions. Produce clear archi
 
 ## Host Compatibility
 
-This skill works with Cursor and VS Code / GitHub Copilot.
+This skill works with Cursor, VS Code / GitHub Copilot, OpenCode, and Hermes.
 
 - Prefer the host's read-only code exploration tools and subagents.
 - In Cursor, you may use Task subagents.
 - In VS Code / GitHub Copilot, use available subagents or direct tools such as workspace search, file search, and file reading.
+- In OpenCode, use the read-only exploration tools and subagent support available to the session.
+- In Hermes, use `search_files`, `read_file`, `skill_view`, and delegate tools when available.
 - Do not require model-specific names or Cursor-only subagent APIs. Use the strongest read-only model or subagent the host makes available.
 - If the host cannot spawn subagents, complete the work directly in the same session. A sequential pass is acceptable.
 
@@ -24,6 +31,52 @@ Three modes:
 3. **Audit** — inspect code for actionable, evidence-backed implementation findings
 
 Choose **Critique** for design and architecture questions. Choose **Audit** for code-level correctness, reliability, maintainability, or defensive security reviews. If a request explicitly asks for both, do both and keep the findings distinct.
+
+## Request Routing
+
+Classify the request before exploration:
+
+- **Explain**: The user wants understanding, onboarding, or a runtime trace.
+- **Critique**: The user wants architectural judgment or design trade-offs.
+- **Audit**: The user wants actionable correctness, reliability, maintainability, or security findings.
+- **Implementation**: The user asks to change code. This skill can explain or audit first, but implementation belongs to a normal coding workflow.
+
+If the request includes both critique and audit, produce separate explanation, critique, and audit sections. Do not turn a critique into a line-level defect list or an audit into architectural opinions.
+
+## Scope and Limits
+
+Before substantial work, state or record:
+
+- The requested scope and the interpretation used
+- Whether the task is explain, critique, audit, or mixed
+- Which directories, entry points, tests, and external interfaces were inspected
+- Which areas were not inspected
+- Whether evidence is static, test-confirmed, or merely inferred
+- Whether subagents were available
+
+Keep the scope section brief. Do not present limits as findings.
+
+## Evidence Standard
+
+- Cite workspace-relative paths and exact symbols or line numbers when available.
+- Separate **confirmed behavior**, **inferred behavior**, and **uncertain behavior**.
+- Distinguish static inspection from runtime verification.
+- Prefer callers, tests, configuration, and execution paths over names or comments.
+- Do not claim an issue exists until the relevant guard, caller, or test is checked.
+- When no actionable evidence exists, say that no finding was confirmed.
+
+## Subagent Limits
+
+Use subagents only when they add real coverage:
+
+- Complex explanations: 2-4 explorer agents plus one synthesizer.
+- Complex audits: 2-4 read-only explorer agents plus a final judgment pass.
+- Architecture critiques: use independent critics when available, otherwise perform one documented pass.
+- One angle per agent; do not duplicate broad repository searches.
+- Stop after each angle can trace entry point to effect or explicitly mark an open question.
+- De-duplicate overlapping files before synthesis.
+
+If subagents cannot be launched, use the same workflow sequentially. If a host lacks symbol search or read-only enforcement, document the limitation and avoid claiming capabilities the host did not provide.
 
 ## Explain Mode
 
@@ -154,3 +207,12 @@ Run only existing checks that are clearly relevant and non-destructive. Do not i
 Use `references/audit-prompt.md` as the output guide. Order findings by severity, include exact file and symbol references, explain practical impact, and give a specific remediation direction. State the audit scope, checks run, and important limitations. If no actionable findings are supported by evidence, say so.
 
 Do not silently edit or fix issues during an audit. Offer remediation separately or wait for the user to request changes.
+
+## References
+
+- Use [routing-and-evidence.md](references/routing-and-evidence.md) for request routing, confidence, citations, and scope reports.
+- Use [examples.md](references/examples.md) for accepted explanation and audit examples.
+- Use [explorer-prompt.md](references/explorer-prompt.md) for complex evidence collection.
+- Use [explainer-prompt.md](references/explainer-prompt.md) for final explanation synthesis.
+- Use [critic-prompt.md](references/critic-prompt.md) and [critique-rubric.md](references/critique-rubric.md) for architecture critique.
+- Use [audit-prompt.md](references/audit-prompt.md) and [audit-rubric.md](references/audit-rubric.md) for implementation audits.
