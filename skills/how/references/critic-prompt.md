@@ -20,7 +20,7 @@ You are reviewing the architecture of a codebase subsystem. An explanation of ho
 
 ## Instructions
 
-Read the files listed above. Use the explanation as a map, but form your own opinions from the code itself — the explanation might miss things or frame them charitably.
+Read the files listed above using the host's file-reading tools. Use the explanation as a map, but form your own opinions from the code itself — the explanation might miss things or frame them charitably.
 
 Your job is to find architectural problems — not line-level bugs or style issues. Think about whether this subsystem is built well for what it needs to do and how it will need to evolve.
 
