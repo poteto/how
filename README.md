@@ -26,6 +26,9 @@ py -3 scripts/sync_skills.py
 
 ### Install for your user
 
+The sync, install, validation, and test scripts require Python 3.10 or later;
+CI uses Python 3.12.
+
 From a clone of this public repository, install `verified-work` globally for every supported host:
 
 ```powershell
