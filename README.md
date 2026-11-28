@@ -1,6 +1,25 @@
-# How — a Cursor skill for explaining codebases
+# How — a skill for explaining codebases
 
-A Cursor plugin that adds the `/how` skill: ask how a subsystem, feature, or flow works, and the agent produces a clear architectural explanation at the level of a senior engineer onboarding onto a new area.
+How adds a `/how` skill: ask how a subsystem, feature, or flow works, and the agent produces a clear architectural explanation at the level of a senior engineer onboarding onto a new area.
+
+The repository is compatible with Cursor and VS Code / GitHub Copilot.
+
+## Installation
+
+### VS Code / GitHub Copilot
+
+Copy or symlink this repository's `skills/how` directory into one of these locations:
+
+- Workspace: `.github/skills/how`
+- User: `~/.copilot/skills/how`
+
+Alternatively, add this repository to VS Code as a workspace and keep the existing `.agents/skills` link. VS Code and Copilot that support the Agent Skills standard can discover `.agents/skills/how` without a duplicate copy.
+
+The skill instructions are host-neutral. Where subagents are available, use them for parallel exploration and critique. Where they are not available, perform the same read-only exploration directly.
+
+### Cursor
+
+Open this repository as a Cursor plugin or add `skills/how` to Cursor's skills directory. The existing `.cursor-plugin/plugin.json` manifest enables Cursor plugin discovery.
 
 ## What it does
 
@@ -24,6 +43,11 @@ For complex questions that span multiple files or services, the skill decomposes
 how/
 ├── .cursor-plugin/
 │   └── plugin.json
+├── .agents/
+│   └── skills -> ../skills
+├── .github/
+│   └── skills/
+│       └── how -> ../../skills/how
 └── skills/
     └── how/
         ├── SKILL.md

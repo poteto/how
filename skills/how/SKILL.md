@@ -7,6 +7,16 @@ description: Explain how something works in this codebase by exploring code and 
 
 Explore the codebase to answer "how does X work?" questions. Produce clear architectural explanations at the level of a senior engineer onboarding onto a subsystem — enough to build a working mental model, not so much that it reads like annotated source code.
 
+## Host Compatibility
+
+This skill works with Cursor and VS Code / GitHub Copilot.
+
+- Prefer the host's read-only code exploration tools and subagents.
+- In Cursor, you may use Task subagents.
+- In VS Code / GitHub Copilot, use available subagents or direct tools such as workspace search, file search, and file reading.
+- Do not require model-specific names or Cursor-only subagent APIs. Use the strongest read-only model or subagent the host makes available.
+- If the host cannot spawn subagents, complete the work directly in the same session. A sequential pass is acceptable.
+
 Two modes:
 
 1. **Explain** (default) — explore the codebase and produce a clear explanation
@@ -42,11 +52,7 @@ Decompose the question into 2-4 parallel exploration angles. Each angle should c
 
 The right decomposition depends on the question — use your judgment. For narrow questions, 2 explorers is fine. For broad subsystems, use up to 4.
 
-Spawn all explorers in a single message:
-
-- `subagent_type`: `generalPurpose`
-- `model`: `gpt-5.4`
-- `readonly`: `true`
+When subagents are available, launch the explorers concurrently and give each one read-only access. Otherwise, inspect the relevant angles sequentially using the host's search and file-reading tools.
 
 Each explorer gets the same base prompt from `references/explorer-prompt.md`, plus a specific exploration angle telling it which slice to focus on. Each explorer should:
 - Start broad: Glob for relevant directories, Grep for key types/interfaces/class names
@@ -61,11 +67,7 @@ Then proceed to Step 3.
 
 ### Step 2b — Direct Explain (simple questions)
 
-Spawn a single Task subagent that explores and explains in one pass:
-
-- `subagent_type`: `generalPurpose`
-- `model`: `claude-opus-4.6`
-- `readonly`: `true`
+When subagents are available, spawn a single read-only subagent that explores and explains in one pass. Otherwise, explore and write the explanation directly.
 
 This agent does its own exploration (Glob, Grep, Read) and writes the explanation directly. Read `references/explainer-prompt.md` for the communication style and output format — the agent follows the same structure, it just doesn't have explorer findings as input.
 
@@ -73,11 +75,7 @@ Proceed to Step 4.
 
 ### Step 3 — Synthesize (complex questions only)
 
-Once all explorers have returned, spawn a single Task subagent to synthesize their findings into one coherent explanation:
-
-- `subagent_type`: `generalPurpose`
-- `model`: `claude-opus-4.6`
-- `readonly`: `true`
+Once all explorers have returned, spawn a single read-only subagent to synthesize their findings into one coherent explanation. If subagents are unavailable, perform the synthesis directly from your own findings.
 
 The explainer gets all explorers' findings and writes the human-facing explanation (see output format below). Read `references/explainer-prompt.md` for the full prompt template. The explainer reconciles overlapping findings, resolves contradictions, and weaves the separate slices into a unified picture.
 
@@ -109,18 +107,7 @@ Run the full explain flow above (Steps 1-4). You need to understand the architec
 
 ### Step 2 — Spawn Critics
 
-After the explanation is complete, spawn architectural critics. Launch all in a single message:
-
-| Subagent | Model |
-|----------|-------|
-| Critic A | `claude-opus-4.6` |
-| Critic B | `composer-2` |
-| Critic C | `gpt-5.4` |
-
-For each critic:
-- `subagent_type`: `generalPurpose`
-- `model`: the model from the table. These are starting suggestions — escalate to a higher reasoning tier of the same model family when the architecture warrants deeper analysis.
-- `readonly`: `true`
+After the explanation is complete, spawn multiple independent architectural critics if the host supports it. Give each critic read-only access and use different available models or agents where possible. If subagents are unavailable, perform a single independent critique pass using the same rubric.
 
 Read `references/critic-prompt.md` for the prompt template. Each critic gets:
 1. The explanation from Step 1 (so they don't waste time re-exploring)
