@@ -1,67 +1,63 @@
-# How — a skill for understanding and auditing codebases
+# How — reusable skills for software projects
 
-How adds a `/how` skill for explaining code, critiquing architecture, and auditing a codebase for concrete issues.
+How adds a `/how` skill for explaining code, critiquing architecture, and auditing a codebase for concrete issues. It also includes a portable `/verified-work` skill for implementing and verifying software changes across project types.
 
-The repository supports Cursor, VS Code / GitHub Copilot, OpenCode, and Hermes Agent Desktop. The skill is included in each host's discovery location as regular files, so Windows checkouts do not depend on symlink support.
+The portable skills follow the Agent Skills standard and are packaged for Cursor, VS Code / GitHub Copilot, OpenCode, Hermes Agent Desktop, Codex, Gemini CLI, Claude Code, and Kiro. Host-specific copies are regular files rather than symlinks, so Windows checkouts work without symlink support.
 
 ## Installation
 
-### VS Code / GitHub Copilot
+Project discovery locations:
 
-The project skill is available at `.github/skills/how` and `.agents/skills/how`. Copilot discovers project skills in both locations; `.github/skills` is the Copilot-specific copy, while `.agents/skills` is shared with other skill-compatible hosts. See the [Copilot agent skills documentation](https://docs.github.com/en/copilot/concepts/customizations/agent-skills).
+| Host | Project skill location |
+| --- | --- |
+| Codex, Gemini CLI, Cursor, OpenCode | `.agents/skills/` |
+| VS Code / GitHub Copilot | `.github/skills/` or `.agents/skills/` |
+| Claude Code | `.claude/skills/` |
+| Kiro | `.kiro/skills/` |
+| OpenCode (native) | `.opencode/skills/` |
+| Cursor plugin | `skills/` |
+| Hermes Agent Desktop | `.agents/skills/` when configured as an external directory, or `~/.hermes/skills/` |
 
-To install it for your user instead, copy the complete `.github/skills/how` directory to `~/.copilot/skills/how`.
-
-To verify installation, start a new VS Code chat, check that `/how` appears in the skill menu, and invoke it with a small explanation or audit request.
-
-### OpenCode
-
-The project skill is available at `.opencode/skills/how` and `.agents/skills/how`. OpenCode searches both project locations; see the [OpenCode skills documentation](https://opencode.ai/docs/skills/).
-
-For personal installation:
-
-```text
-~/.agents/skills/how/SKILL.md
-```
-
-On Windows, place the copied directory under `%USERPROFILE%\.agents\skills\how`. Reload skills from an existing OpenCode session or start a new session.
-
-OpenCode does not expose skills as slash commands. It advertises relevant skills automatically; to request this one explicitly, mention `@how` in your prompt.
-
-### Hermes Agent Desktop
-
-Hermes uses `~/.hermes/skills/how/SKILL.md` as its personal skill directory. To share the portable skill directory with Hermes, add it as an external directory in Hermes configuration. See the [Hermes skills documentation](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills):
-
-```yaml
-skills:
-  external_dirs:
-    - ~/.agents/skills
-```
-
-Or install the portable copy:
+These are copies of the canonical skill folders in `.agents/skills/`. Edit the canonical copy, then synchronize every host copy:
 
 ```powershell
-py -3 scripts/install_skill.py --hermes
+py -3 scripts/sync_skills.py
 ```
 
-For a named Hermes profile, set `HERMES_HOME` to that profile directory before running the installer.
+### Install for your user
 
-Verify with `/skills`, `/how`, or by asking Hermes to explain or audit code.
+From a clone of this public repository, install `verified-work` globally for every supported host:
 
-### Cursor
+```powershell
+py -3 scripts/install_skill.py --all --skill verified-work
+```
 
-Open this repository as a Cursor plugin or add `skills/how` to Cursor's skills directory. The `.cursor-plugin/plugin.json` manifest enables Cursor plugin discovery.
+Or choose a host:
 
-The skill copies are intentionally synchronized for host discovery:
+| Option | User skill location |
+| --- | --- |
+| `--agents` | `~/.agents/skills/` (Codex, Gemini CLI, Cursor, OpenCode) |
+| `--copilot` | `~/.copilot/skills/` |
+| `--claude` | `~/.claude/skills/` |
+| `--kiro` | `~/.kiro/skills/` |
+| `--hermes` | `~/.hermes/skills/` |
 
-- `skills/how` — Cursor
-- `.github/skills/how` — VS Code / GitHub Copilot
-- `.opencode/skills/how` — OpenCode
-- `.agents/skills/how` — shared portable/OpenCode/Hermes location
+`--opencode`, `--codex`, `--gemini`, and `--cursor` are aliases for the shared `~/.agents/skills/` location. For named Hermes profiles, set `HERMES_HOME` before installing.
 
-Edit `.agents/skills/how`, then run `py -3 scripts/sync_skills.py`. The script also copies the skill to `.opencode/skills/how`, `.github/skills/how`, and `skills/how`, updating matching files without deleting unrelated files already in those directories.
+The installer defaults to `how`; pass `--skill verified-work` for this workflow. It preserves unrelated files and refuses to overwrite conflicting skill files unless `--force` is provided.
 
-To validate frontmatter and copy synchronization:
+### Host-specific notes
+
+- **Copilot:** Start a new chat and invoke `/verified-work`. See [Copilot agent skills](https://docs.github.com/en/copilot/concepts/customizations/agent-skills).
+- **Codex:** Skills under `.agents/skills/` are discovered by Codex. Use `/skills` or `$verified-work`. See [Codex skills](https://developers.openai.com/codex/skills/).
+- **Gemini CLI:** List skills with `gemini skills list`; workspace and user skills can use `.agents/skills/`. See [Gemini CLI skills](https://geminicli.com/docs/cli/skills/).
+- **Claude Code:** Use `/verified-work` from `.claude/skills/` or `~/.claude/skills/`. See [Claude Code skills](https://code.claude.com/docs/en/skills).
+- **Kiro:** Import the skill from this repository's `.kiro/skills/verified-work` folder or install it under `~/.kiro/skills/`. See [Kiro Agent Skills](https://kiro.dev/docs/skills/).
+- **OpenCode:** OpenCode discovers `.opencode/skills/` and `.agents/skills/`; explicitly mention `@verified-work` to load it. See [OpenCode skills](https://opencode.ai/docs/skills/).
+- **Cursor:** Skills are available from `.agents/skills/` and the plugin's `skills/` folder. See [Cursor Agent Skills](https://cursor.com/docs/skills).
+- **Hermes Agent Desktop:** Configure `.agents/skills/` as an external directory, or install directly to `~/.hermes/skills/`. See [Hermes skills](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills).
+
+To validate frontmatter and host-copy synchronization:
 
 ```powershell
 py -3 scripts/validate_skills.py
@@ -69,13 +65,7 @@ py -3 scripts/validate_skills.py
 
 Extra files in a destination are preserved, but validation reports a copy with extra files as out of sync. Move intended additions into the canonical skill before syncing; remove unwanted extras manually.
 
-To install personal copies for multiple hosts:
-
-```powershell
-py -3 scripts/install_skill.py --all
-```
-
-The installer preserves unrelated files. If a target already contains different files with the same paths, it stops without overwriting them; review the conflict, then use `--force` only if you intend to replace those matching files. `--force` still does not delete unrelated files. Use `py -3 scripts/install_skill.py --help` for individual targets.
+If a target has different files with the same paths, installation stops without overwriting them; review the conflict before using `--force`. Use `py -3 scripts/install_skill.py --help` for all options.
 
 The automated checks validate metadata, references, synchronized package files, and safe install/sync behavior. They do not launch the host applications; verify discovery in each app after installation.
 
@@ -105,27 +95,33 @@ how/
 │   └── plugin.json
 ├── .agents/
 │   └── skills/
-│       └── how/
-│           ├── SKILL.md
-│           └── references/
-│               ├── routing-and-evidence.md
-│               ├── examples.md
-│               ├── explainer-prompt.md
-│               ├── explorer-prompt.md
-│               ├── critic-prompt.md
-│               ├── critique-rubric.md
-│               ├── audit-prompt.md
-│               └── audit-rubric.md
+│       ├── how/
+│       │   ├── SKILL.md
+│       │   └── references/
+│       └── verified-work/
+│           └── SKILL.md
+├── .claude/
+│   └── skills/
+│       ├── how/
+│       └── verified-work/
 ├── .github/
 │   └── skills/
-│       └── how/
-│           ├── SKILL.md
-│           └── references/
+│       ├── how/
+│       │   ├── SKILL.md
+│       │   └── references/
+│       └── verified-work/
+│           └── SKILL.md
+├── .kiro/
+│   └── skills/
+│       ├── how/
+│       └── verified-work/
 ├── .opencode/
 │   └── skills/
-│       └── how/
-│           ├── SKILL.md
-│           └── references/
+│       ├── how/
+│       │   ├── SKILL.md
+│       │   └── references/
+│       └── verified-work/
+│           └── SKILL.md
 ├── scripts/
 │   ├── sync_skills.py
 │   ├── validate_skills.py
@@ -133,18 +129,14 @@ how/
 │   ├── test_install_skill.py
 │   └── install_skill.py
 └── skills/
-    └── how/
-        ├── SKILL.md
-        └── references/
-            ├── explainer-prompt.md
-            ├── explorer-prompt.md
-            ├── critic-prompt.md
-            ├── critique-rubric.md
-            ├── audit-prompt.md
-            └── audit-rubric.md
+    ├── how/
+    │   ├── SKILL.md
+    │   └── references/
+    └── verified-work/
+        └── SKILL.md
 ```
 
-`skills/how` is the Cursor copy. `.github/skills/how` is the VS Code / Copilot copy. `.agents/skills/how` is for other hosts that support that discovery location. These are physical copies rather than symlinks so they work in Windows checkouts; keep their contents synchronized.
+The host-specific directories contain physical copies rather than symlinks so they work in Windows checkouts; keep them synchronized with `.agents/skills`.
 
 ## License
 

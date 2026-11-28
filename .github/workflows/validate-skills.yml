@@ -1,4 +1,4 @@
-name: Validate How skill
+name: Validate Agent Skills
 
 on:
   push:

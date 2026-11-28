@@ -7,12 +7,13 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CANONICAL = ROOT / ".agents" / "skills" / "how"
-COPIES = (
-    CANONICAL,
-    ROOT / ".github" / "skills" / "how",
-    ROOT / ".opencode" / "skills" / "how",
-    ROOT / "skills" / "how",
+CANONICAL_ROOT = ROOT / ".agents" / "skills"
+COPY_ROOTS = (
+    ROOT / ".claude" / "skills",
+    ROOT / ".github" / "skills",
+    ROOT / ".kiro" / "skills",
+    ROOT / ".opencode" / "skills",
+    ROOT / "skills",
 )
 
 
@@ -39,46 +40,57 @@ def files_under(directory: Path) -> dict[Path, bytes]:
 
 def validate() -> list[str]:
     errors: list[str] = []
-    if not (CANONICAL / "SKILL.md").is_file():
-        return [f"canonical SKILL.md not found: {CANONICAL / 'SKILL.md'}"]
+    skills = sorted(
+        path for path in CANONICAL_ROOT.iterdir()
+        if path.is_dir() and (path / "SKILL.md").is_file()
+    ) if CANONICAL_ROOT.is_dir() else []
+    if not skills:
+        return [f"no canonical skills found: {CANONICAL_ROOT}"]
 
-    canonical_text = (CANONICAL / "SKILL.md").read_text(encoding="utf-8")
-    try:
-        metadata = frontmatter(canonical_text)
-    except ValueError as exc:
-        metadata = {}
-        errors.append(str(exc))
+    required_references = {
+        "how": (
+            "routing-and-evidence.md",
+            "examples.md",
+            "explorer-prompt.md",
+            "explainer-prompt.md",
+            "critic-prompt.md",
+            "critique-rubric.md",
+            "audit-prompt.md",
+            "audit-rubric.md",
+        ),
+    }
 
-    name = metadata.get("name")
-    if name != "how":
-        errors.append("frontmatter name must be 'how'")
-    description = metadata.get("description")
-    if not description:
-        errors.append("frontmatter description is required")
-    elif len(description) > 60:
-        errors.append("frontmatter description exceeds Hermes's 60-character authoring limit")
+    for skill in skills:
+        skill_file = skill / "SKILL.md"
+        try:
+            metadata = frontmatter(skill_file.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            errors.append(f"{skill.name}: {exc}")
+            metadata = {}
 
-    required_references = (
-        "routing-and-evidence.md",
-        "examples.md",
-        "explorer-prompt.md",
-        "explainer-prompt.md",
-        "critic-prompt.md",
-        "critique-rubric.md",
-        "audit-prompt.md",
-        "audit-rubric.md",
-    )
-    for reference in required_references:
-        if not (CANONICAL / "references" / reference).is_file():
-            errors.append(f"missing reference: references/{reference}")
+        if metadata.get("name") != skill.name:
+            errors.append(f"{skill.name}: frontmatter name must be '{skill.name}'")
+        description = metadata.get("description")
+        if not description:
+            errors.append(f"{skill.name}: frontmatter description is required")
+        elif len(description) > 60:
+            errors.append(
+                f"{skill.name}: frontmatter description exceeds Hermes's "
+                "60-character authoring limit"
+            )
 
-    canonical_files = files_under(CANONICAL)
-    for copy in COPIES:
-        if not (copy / "SKILL.md").is_file():
-            errors.append(f"missing SKILL.md: {copy}")
-            continue
-        if files_under(copy) != canonical_files:
-            errors.append(f"out of sync: {copy.relative_to(ROOT)}")
+        for reference in required_references.get(skill.name, ()):
+            if not (skill / "references" / reference).is_file():
+                errors.append(f"{skill.name}: missing reference: references/{reference}")
+
+        canonical_files = files_under(skill)
+        for copy_root in COPY_ROOTS:
+            copy = copy_root / skill.name
+            if not (copy / "SKILL.md").is_file():
+                errors.append(f"missing SKILL.md: {copy.relative_to(ROOT)}")
+                continue
+            if files_under(copy) != canonical_files:
+                errors.append(f"out of sync: {copy.relative_to(ROOT)}")
     return errors
 
 
@@ -88,4 +100,4 @@ if __name__ == "__main__":
         for issue in issues:
             print(f"error: {issue}", file=sys.stderr)
         raise SystemExit(1)
-    print("How skill metadata and all host copies are valid.")
+    print("Skill metadata and all host copies are valid.")

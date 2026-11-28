@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synchronize the canonical How skill into host-specific discovery locations."""
+"""Synchronize canonical skills into host-specific discovery locations."""
 
 from pathlib import Path
 import shutil
@@ -7,31 +7,41 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CANONICAL = ROOT / ".agents" / "skills" / "how"
+CANONICAL = ROOT / ".agents" / "skills"
 DESTINATIONS = (
-    ROOT / ".github" / "skills" / "how",
-    ROOT / ".opencode" / "skills" / "how",
-    ROOT / "skills" / "how",
+    ROOT / ".claude" / "skills",
+    ROOT / ".github" / "skills",
+    ROOT / ".kiro" / "skills",
+    ROOT / ".opencode" / "skills",
+    ROOT / "skills",
 )
 
 
-def copy_skill() -> list[Path]:
-    if not (CANONICAL / "SKILL.md").is_file():
-        raise RuntimeError(f"canonical skill not found: {CANONICAL}")
+def copy_skills() -> list[Path]:
+    skills = sorted(
+        path for path in CANONICAL.iterdir()
+        if path.is_dir() and (path / "SKILL.md").is_file()
+    ) if CANONICAL.is_dir() else []
+    if not skills:
+        raise RuntimeError(f"no canonical skills found: {CANONICAL}")
 
     updated: list[Path] = []
-    for destination in DESTINATIONS:
-        if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
-            raise RuntimeError(f"destination exists and is not a regular directory: {destination}")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(CANONICAL, destination, dirs_exist_ok=True)
-        updated.append(destination)
+    for skill in skills:
+        for destination_root in DESTINATIONS:
+            destination = destination_root / skill.name
+            if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
+                raise RuntimeError(
+                    f"destination exists and is not a regular directory: {destination}"
+                )
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(skill, destination, dirs_exist_ok=True)
+            updated.append(destination)
     return updated
 
 
 if __name__ == "__main__":
     try:
-        for destination in copy_skill():
+        for destination in copy_skills():
             print(destination.relative_to(ROOT))
     except (OSError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)

@@ -1,11 +1,11 @@
 {
   "name": "how",
   "version": "0.1.0",
-  "description": "Explain codebase architecture and flows, critique design trade-offs, or audit code for concrete correctness, reliability, maintainability, and defensive security issues.",
+  "description": "Explain, critique, and audit codebases, or implement and verify software changes across projects.",
   "author": {
     "name": "Lauren Tan"
   },
   "repository": "https://github.com/poteto/how",
-  "keywords": ["explanation", "architecture", "code-review", "onboarding", "exploration"],
+  "keywords": ["explanation", "architecture", "code-review", "verification", "testing", "onboarding"],
   "license": "MIT"
 }
